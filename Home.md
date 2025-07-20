@@ -1,22 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><p data-start="0" data-end="85">Here’s the <strong data-start="11" data-end="58">final version of your 10-slide presentation</strong>, fully updated to reflect:</p>
-<ul data-start="87" data-end="268">
-<li data-start="87" data-end="121">
-<p data-start="89" data-end="121">🧠 <strong data-start="92" data-end="121">GraphQL as the data layer</strong></p>
-</li>
-<li data-start="122" data-end="171">
-<p data-start="124" data-end="171">💻 <strong data-start="127" data-end="171">C# dynamic execution for post-processing</strong></p>
-</li>
-<li data-start="172" data-end="215">
-<p data-start="174" data-end="215">📈 <strong data-start="177" data-end="215">OpenAI as the orchestration engine</strong></p>
-</li>
-<li data-start="216" data-end="268">
-<p data-start="218" data-end="268">✅ <strong data-start="220" data-end="268">Optimized flow for scale, speed, and control</strong></p>
-</li>
-</ul>
-<hr data-start="270" data-end="273">
-<h2 data-start="275" data-end="299">📊 <strong data-start="281" data-end="299">Slide 1: Title</strong></h2>
+<!--StartFragment--><h2 data-start="275" data-end="299"><strong data-start="281" data-end="299">Slide 1: Title</strong></h2>
 <h3 data-start="301" data-end="351"><strong data-start="305" data-end="349">AI-Powered Portfolio Analytics Assistant</strong></h3>
 <p data-start="352" data-end="430"><strong data-start="352" data-end="430">Conversational PnL Insights Using OpenAI, GraphQL &amp; Dynamic Code Execution</strong></p>
 <p data-start="432" data-end="492">👤 Hackathon Project | 🧠 OpenAI | 🔌 Core (GraphQL) | 💻 C#</p>
@@ -177,7 +161,6 @@ Option | Description | Downsides
 <p data-start="4031" data-end="4065"><strong data-start="4031" data-end="4065">Smarter. Faster. More Natural.</strong></p>
 <p data-start="4067" data-end="4165">🧠 Powered by OpenAI<br data-start="4087" data-end="4090">
 🔌 Built on firm’s GraphQL PnL system<br data-start="4127" data-end="4130">
-💻 Enhanced by dynamic C# execution</p>
-<p data-start="4167" data-end="4224"><strong data-start="4167" data-end="4224">Let’s make PnL analysis as easy as asking a question.</strong></p><!--EndFragment-->
+💻 Enhanced by dynamic C# execution</p><!--EndFragment-->
 </body>
 </html>
