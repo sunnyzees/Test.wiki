@@ -33,12 +33,7 @@
      ↓
 [Execute GraphQL on Core API]
      ↓
-[Filtered PnL Dataset]
-     ↓
-If Simple:
-   → Return Result ✅
-
-If Complex:
+[GET PnL Dataset]
      ↓
 [Sample Dataset sent to LLM]
      ↓
