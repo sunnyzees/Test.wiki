@@ -1,226 +1,183 @@
-Welcome to the Test wiki!
-
-Here’s the full working code for a complete C# solution that:
-
-✅ Features
-
-Reads CSV metadata per system (e.g., System A, System B).
-
-Converts each row into a JSON object (including headers).
-
-Generates OpenAI embeddings for each row.
-
-Stores embeddings per system in embeddings_{system}.json.
-
-Loads and searches embeddings for any combination of systems using VectorSharp.
-
-
-
----
-
-🛠 Required NuGet Packages
-
-dotnet add package OpenAI
-dotnet add package VectorSharp
-
-
----
-
-📁 1. EmbeddingRecord.cs
-
-public class EmbeddingRecord
-{
-    public string System { get; set; } = string.Empty;
-    public string Text { get; set; } = string.Empty; // JSON string with column names + values
-    public float[] Embedding { get; set; } = Array.Empty<float>();
-}
-
-
----
-
-📁 2. EmbeddingStorage.cs
-
-using System.Text.Json;
-
-public static class EmbeddingStorage
-{
-    public static void Save(string filePath, List<EmbeddingRecord> records)
-    {
-        var json = JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(filePath, json);
-    }
-
-    public static List<EmbeddingRecord> Load(string filePath)
-    {
-        if (!File.Exists(filePath)) return new List<EmbeddingRecord>();
-        var json = File.ReadAllText(filePath);
-        return JsonSerializer.Deserialize<List<EmbeddingRecord>>(json) ?? new List<EmbeddingRecord>();
-    }
-}
-
-
----
-
-📁 3. CsvLoader.cs
-
-using System.Text.Json;
-
-public static class CsvLoader
-{
-    public static List<EmbeddingRecord> LoadCsvAsJsonRows(string system, string csvPath)
-    {
-        var lines = File.ReadAllLines(csvPath);
-        if (lines.Length < 2) return new List<EmbeddingRecord>();
-
-        var headers = lines[0].Split(',');
-
-        var records = new List<EmbeddingRecord>();
-        for (int i = 1; i < lines.Length; i++)
-        {
-            var fields = lines[i].Split(',');
-            if (fields.Length != headers.Length) continue;
-
-            var row = new Dictionary<string, string>();
-            for (int j = 0; j < headers.Length; j++)
-            {
-                row[headers[j].Trim()] = fields[j].Trim();
-            }
-
-            var json = JsonSerializer.Serialize(row);
-
-            records.Add(new EmbeddingRecord
-            {
-                System = system,
-                Text = json
-            });
-        }
-
-        return records;
-    }
-}
-
-
----
-
-📁 4. Program.cs
-
-using OpenAI_API;
-using VectorSharp;
-
-class Program
-{
-    static async Task Main(string[] args)
-    {
-        var openai = new OpenAIAPI("sk-..."); // replace with your API key
-        string basePath = ".";
-
-        var systems = new[] { "A", "B" };
-        foreach (var system in systems)
-        {
-            var embeddingPath = Path.Combine(basePath, $"embeddings_{system}.json");
-            if (!File.Exists(embeddingPath))
-            {
-                var csvPath = Path.Combine(basePath, $"system{system}.csv");
-                var records = CsvLoader.LoadCsvAsJsonRows(system, csvPath);
-
-                foreach (var rec in records)
-                    rec.Embedding = await GetEmbedding(openai, rec.Text);
-
-                EmbeddingStorage.Save(embeddingPath, records);
-                Console.WriteLine($"Created embeddings for System {system}");
-            }
-        }
-
-        // Load embeddings from selected systems
-        var systemsToSearch = new[] { "A", "B" }; // change to { "A" } or { "B" } if needed
-        var allRecords = LoadRecords(systemsToSearch, basePath);
-
-        var index = new VectorIndex<string>(1536);
-        foreach (var rec in allRecords)
-            index.Add(rec.Embedding, $"{rec.System}: {rec.Text}");
-
-        // Search
-        Console.WriteLine("\nEnter search query:");
-        string query = Console.ReadLine() ?? "";
-        var queryVec = await GetEmbedding(openai, query);
-
-        var results = index.FindNearest(queryVec, k: 3);
-
-        Console.WriteLine($"\nTop Matches for: \"{query}\"");
-        foreach (var result in results)
-        {
-            Console.WriteLine($"- {result.Item} (Score: {result.Score:F4})");
-        }
-    }
-
-    static async Task<float[]> GetEmbedding(OpenAIAPI api, string input)
-    {
-        var result = await api.Embeddings.CreateEmbeddingAsync(input, model: "text-embedding-3-small");
-        return result.Data[0].Embedding.ToArray();
-    }
-
-    static List<EmbeddingRecord> LoadRecords(string[] systems, string basePath)
-    {
-        var all = new List<EmbeddingRecord>();
-        foreach (var system in systems)
-        {
-            var path = Path.Combine(basePath, $"embeddings_{system}.json");
-            if (File.Exists(path))
-                all.AddRange(EmbeddingStorage.Load(path));
-        }
-        return all;
-    }
-}
-
-
----
-
-📁 5. Sample CSV Files
-
-systemA.csv
-
-Title,Year,Department
-Q2 Report,2023,Finance
-System Migration,2022,IT
-
-systemB.csv
-
-Title,Year,Department
-AI in Medicine,2024,Research
-Convolutional Networks,2021,Engineering
-
-
----
-
-✅ Output Sample (after first run)
-
-Created embeddings for System A
-Created embeddings for System B
-
-Enter search query:
-finance report 2023
-
-Top Matches for: "finance report 2023"
-- A: {"Title":"Q2 Report","Year":"2023","Department":"Finance"} (Score: 0.9121)
-- A: {"Title":"System Migration","Year":"2022","Department":"IT"} (Score: 0.7149)
-- B: {"Title":"AI in Medicine","Year":"2024","Department":"Research"} (Score: 0.6432)
-
-
----
-
-✅ Summary
-
-Feature	Supported?
-
-Multiple systems (A/B)	✅
-CSV parsing with headers	✅
-Embedding with context	✅ (JSON with keys)
-Reuse embeddings on restart	✅
-System-specific search	✅
-
-
-
----
-
-Would you like to extend this into a EmbeddingSearchService class so you can use it as a library or microservice?
-
+<html>
+<body>
+<!--StartFragment--><p data-start="0" data-end="85">Here’s the <strong data-start="11" data-end="58">final version of your 10-slide presentation</strong>, fully updated to reflect:</p>
+<ul data-start="87" data-end="268">
+<li data-start="87" data-end="121">
+<p data-start="89" data-end="121">🧠 <strong data-start="92" data-end="121">GraphQL as the data layer</strong></p>
+</li>
+<li data-start="122" data-end="171">
+<p data-start="124" data-end="171">💻 <strong data-start="127" data-end="171">C# dynamic execution for post-processing</strong></p>
+</li>
+<li data-start="172" data-end="215">
+<p data-start="174" data-end="215">📈 <strong data-start="177" data-end="215">OpenAI as the orchestration engine</strong></p>
+</li>
+<li data-start="216" data-end="268">
+<p data-start="218" data-end="268">✅ <strong data-start="220" data-end="268">Optimized flow for scale, speed, and control</strong></p>
+</li>
+</ul>
+<hr data-start="270" data-end="273">
+<h2 data-start="275" data-end="299">📊 <strong data-start="281" data-end="299">Slide 1: Title</strong></h2>
+<h3 data-start="301" data-end="351"><strong data-start="305" data-end="349">AI-Powered Portfolio Analytics Assistant</strong></h3>
+<p data-start="352" data-end="430"><strong data-start="352" data-end="430">Conversational PnL Insights Using OpenAI, GraphQL &amp; Dynamic Code Execution</strong></p>
+<p data-start="432" data-end="492">👤 Hackathon Project | 🧠 OpenAI | 🔌 Core (GraphQL) | 💻 C#</p>
+<hr data-start="494" data-end="497">
+<h2 data-start="499" data-end="528">❓ <strong data-start="504" data-end="528">Slide 2: The Problem</strong></h2>
+<h3 data-start="530" data-end="550">Why This Matters</h3>
+<ul data-start="552" data-end="809">
+<li data-start="552" data-end="606">
+<p data-start="554" data-end="606">PnL data is rich but hard to explore interactively</p>
+</li>
+<li data-start="607" data-end="669">
+<p data-start="609" data-end="669">Analysts rely on SQL, dashboards, or dev teams for answers</p>
+</li>
+<li data-start="670" data-end="809">
+<p data-start="672" data-end="713">Difficult to ask ad hoc questions like:</p>
+<blockquote data-start="716" data-end="809">
+<p data-start="718" data-end="809">“How did Energy portfolios perform last week?”<br data-start="764" data-end="767">
+“Who had a 3-day negative PnL streak?”</p>
+</blockquote>
+</li>
+</ul>
+<hr data-start="811" data-end="814">
+<h2 data-start="816" data-end="857">🏗️ <strong data-start="823" data-end="857">Slide 3: Architecture Overview</strong></h2>
+<h3 data-start="859" data-end="910">Full Flow: From Question → Data → Code → Answer</h3>
+<pre class="overflow-visible!" data-start="912" data-end="1286"><div class="contain-inline-size rounded-2xl relative bg-token-sidebar-surface-primary"><div class="flex items-center text-token-text-secondary px-4 py-2 text-xs font-sans justify-between h-9 bg-token-sidebar-surface-primary select-none rounded-t-2xl">plaintext</div><div class="sticky top-9"><div class="absolute end-0 bottom-0 flex h-9 items-center pe-2"><div class="bg-token-bg-elevated-secondary text-token-text-secondary flex items-center gap-4 rounded-sm px-2 font-sans text-xs"><button class="flex gap-1 items-center select-none py-1" aria-label="Copy"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="icon-xs"><path d="M12.668 10.667C12.668 9.95614 12.668 9.46258 12.6367 9.0791C12.6137 8.79732 12.5758 8.60761 12.5244 8.46387L12.4688 8.33399C12.3148 8.03193 12.0803 7.77885 11.793 7.60254L11.666 7.53125C11.508 7.45087 11.2963 7.39395 10.9209 7.36328C10.5374 7.33197 10.0439 7.33203 9.33301 7.33203H6.5C5.78896 7.33203 5.29563 7.33195 4.91211 7.36328C4.63016 7.38632 4.44065 7.42413 4.29688 7.47559L4.16699 7.53125C3.86488 7.68518 3.61186 7.9196 3.43555 8.20703L3.36524 8.33399C3.28478 8.49198 3.22795 8.70352 3.19727 9.0791C3.16595 9.46259 3.16504 9.95611 3.16504 10.667V13.5C3.16504 14.211 3.16593 14.7044 3.19727 15.0879C3.22797 15.4636 3.28473 15.675 3.36524 15.833L3.43555 15.959C3.61186 16.2466 3.86474 16.4807 4.16699 16.6348L4.29688 16.6914C4.44063 16.7428 4.63025 16.7797 4.91211 16.8027C5.29563 16.8341 5.78896 16.835 6.5 16.835H9.33301C10.0439 16.835 10.5374 16.8341 10.9209 16.8027C11.2965 16.772 11.508 16.7152 11.666 16.6348L11.793 16.5645C12.0804 16.3881 12.3148 16.1351 12.4688 15.833L12.5244 15.7031C12.5759 15.5594 12.6137 15.3698 12.6367 15.0879C12.6681 14.7044 12.668 14.211 12.668 13.5V10.667ZM13.998 12.665C14.4528 12.6634 14.8011 12.6602 15.0879 12.6367C15.4635 12.606 15.675 12.5492 15.833 12.4688L15.959 12.3975C16.2466 12.2211 16.4808 11.9682 16.6348 11.666L16.6914 11.5361C16.7428 11.3924 16.7797 11.2026 16.8027 10.9209C16.8341 10.5374 16.835 10.0439 16.835 9.33301V6.5C16.835 5.78896 16.8341 5.29563 16.8027 4.91211C16.7797 4.63025 16.7428 4.44063 16.6914 4.29688L16.6348 4.16699C16.4807 3.86474 16.2466 3.61186 15.959 3.43555L15.833 3.36524C15.675 3.28473 15.4636 3.22797 15.0879 3.19727C14.7044 3.16593 14.211 3.16504 13.5 3.16504H10.667C9.9561 3.16504 9.46259 3.16595 9.0791 3.19727C8.79739 3.22028 8.6076 3.2572 8.46387 3.30859L8.33399 3.36524C8.03176 3.51923 7.77886 3.75343 7.60254 4.04102L7.53125 4.16699C7.4508 4.32498 7.39397 4.53655 7.36328 4.91211C7.33985 5.19893 7.33562 5.54719 7.33399 6.00195H9.33301C10.022 6.00195 10.5791 6.00131 11.0293 6.03809C11.4873 6.07551 11.8937 6.15471 12.2705 6.34668L12.4883 6.46875C12.984 6.7728 13.3878 7.20854 13.6533 7.72949L13.7197 7.87207C13.8642 8.20859 13.9292 8.56974 13.9619 8.9707C13.9987 9.42092 13.998 9.97799 13.998 10.667V12.665ZM18.165 9.33301C18.165 10.022 18.1657 10.5791 18.1289 11.0293C18.0961 11.4302 18.0311 11.7914 17.8867 12.1279L17.8203 12.2705C17.5549 12.7914 17.1509 13.2272 16.6553 13.5313L16.4365 13.6533C16.0599 13.8452 15.6541 13.9245 15.1963 13.9619C14.8593 13.9895 14.4624 13.9935 13.9951 13.9951C13.9935 14.4624 13.9895 14.8593 13.9619 15.1963C13.9292 15.597 13.864 15.9576 13.7197 16.2939L13.6533 16.4365C13.3878 16.9576 12.9841 17.3941 12.4883 17.6982L12.2705 17.8203C11.8937 18.0123 11.4873 18.0915 11.0293 18.1289C10.5791 18.1657 10.022 18.165 9.33301 18.165H6.5C5.81091 18.165 5.25395 18.1657 4.80371 18.1289C4.40306 18.0962 4.04235 18.031 3.70606 17.8867L3.56348 17.8203C3.04244 17.5548 2.60585 17.151 2.30176 16.6553L2.17969 16.4365C1.98788 16.0599 1.90851 15.6541 1.87109 15.1963C1.83431 14.746 1.83496 14.1891 1.83496 13.5V10.667C1.83496 9.978 1.83432 9.42091 1.87109 8.9707C1.90851 8.5127 1.98772 8.10625 2.17969 7.72949L2.30176 7.51172C2.60586 7.0159 3.04236 6.6122 3.56348 6.34668L3.70606 6.28027C4.04237 6.136 4.40303 6.07083 4.80371 6.03809C5.14051 6.01057 5.53708 6.00551 6.00391 6.00391C6.00551 5.53708 6.01057 5.14051 6.03809 4.80371C6.0755 4.34588 6.15483 3.94012 6.34668 3.56348L6.46875 3.34473C6.77282 2.84912 7.20856 2.44514 7.72949 2.17969L7.87207 2.11328C8.20855 1.96886 8.56979 1.90385 8.9707 1.87109C9.42091 1.83432 9.978 1.83496 10.667 1.83496H13.5C14.1891 1.83496 14.746 1.83431 15.1963 1.87109C15.6541 1.90851 16.0599 1.98788 16.4365 2.17969L16.6553 2.30176C17.151 2.60585 17.5548 3.04244 17.8203 3.56348L17.8867 3.70606C18.031 4.04235 18.0962 4.40306 18.1289 4.80371C18.1657 5.25395 18.165 5.81091 18.165 6.5V9.33301Z"></path></svg>Copy</button><span class="" data-state="closed"><button class="flex items-center gap-1 py-1 select-none"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="icon-xs"><path d="M12.0303 4.11328C13.4406 2.70317 15.7275 2.70305 17.1377 4.11328C18.5474 5.52355 18.5476 7.81057 17.1377 9.2207L10.8457 15.5117C10.522 15.8354 10.2868 16.0723 10.0547 16.2627L9.82031 16.4395C9.61539 16.5794 9.39783 16.7003 9.1709 16.7998L8.94141 16.8916C8.75976 16.9582 8.57206 17.0072 8.35547 17.0518L7.59082 17.1865L5.19727 17.5859C5.05455 17.6097 4.90286 17.6358 4.77441 17.6455C4.67576 17.653 4.54196 17.6555 4.39648 17.6201L4.24707 17.5703C4.02415 17.4746 3.84119 17.3068 3.72559 17.0957L3.67969 17.0029C3.59322 16.8013 3.59553 16.6073 3.60547 16.4756C3.61519 16.3473 3.6403 16.1963 3.66406 16.0537L4.06348 13.6602C4.1638 13.0582 4.22517 12.6732 4.3584 12.3096L4.45117 12.0791C4.55073 11.8521 4.67152 11.6346 4.81152 11.4297L4.9873 11.1953C5.17772 10.9632 5.4146 10.728 5.73828 10.4043L12.0303 4.11328ZM6.67871 11.3447C6.32926 11.6942 6.14542 11.8803 6.01953 12.0332L5.90918 12.1797C5.81574 12.3165 5.73539 12.4618 5.66895 12.6133L5.60742 12.7666C5.52668 12.9869 5.48332 13.229 5.375 13.8789L4.97656 16.2725L4.97559 16.2744H4.97852L7.37207 15.875L8.08887 15.749C8.25765 15.7147 8.37336 15.6839 8.4834 15.6436L8.63672 15.5811C8.78817 15.5146 8.93356 15.4342 9.07031 15.3408L9.2168 15.2305C9.36965 15.1046 9.55583 14.9207 9.90527 14.5713L14.8926 9.58301L11.666 6.35742L6.67871 11.3447ZM16.1963 5.05371C15.3054 4.16304 13.8616 4.16305 12.9707 5.05371L12.6074 5.41602L15.833 8.64258L16.1963 8.2793C17.0869 7.38845 17.0869 5.94456 16.1963 5.05371Z"></path><path d="M4.58301 1.7832C4.72589 1.7832 4.84877 1.88437 4.87695 2.02441C4.99384 2.60873 5.22432 3.11642 5.58398 3.50391C5.94115 3.88854 6.44253 4.172 7.13281 4.28711C7.27713 4.3114 7.38267 4.43665 7.38281 4.58301C7.38281 4.7295 7.27723 4.8546 7.13281 4.87891C6.44249 4.99401 5.94116 5.27746 5.58398 5.66211C5.26908 6.00126 5.05404 6.43267 4.92676 6.92676L4.87695 7.1416C4.84891 7.28183 4.72601 7.38281 4.58301 7.38281C4.44013 7.38267 4.31709 7.28173 4.28906 7.1416C4.17212 6.55728 3.94179 6.04956 3.58203 5.66211C3.22483 5.27757 2.72347 4.99395 2.0332 4.87891C1.88897 4.85446 1.7832 4.72938 1.7832 4.58301C1.78335 4.43673 1.88902 4.3115 2.0332 4.28711C2.72366 4.17203 3.22481 3.88861 3.58203 3.50391C3.94186 3.11638 4.17214 2.60888 4.28906 2.02441L4.30371 1.97363C4.34801 1.86052 4.45804 1.78333 4.58301 1.7832Z"></path></svg>Edit</button></span></div></div></div><div class="overflow-y-auto p-4" dir="ltr"><code class="whitespace-pre! language-plaintext"><span><span>[User Prompt]
+     ↓
+[Prompt Decorator (Injects schema)]
+     ↓
+[LLM Generates GraphQL Query]
+     ↓
+[Execute GraphQL on Core API]
+     ↓
+[Filtered PnL Dataset]
+     ↓
+If Simple:
+   → Return Result ✅
+
+If Complex:
+     ↓
+[Sample Dataset sent to LLM]
+     ↓
+[LLM Generates C# Code for Calculation]
+     ↓
+[Dynamic Code Executor]
+     ↓
+[Final Computed Result]
+</span></span></code></div></div></pre>
+<p data-start="1288" data-end="1341">✅ Scalable<br data-start="1298" data-end="1301">
+✅ Secure<br data-start="1309" data-end="1312">
+✅ Conversational<br data-start="1328" data-end="1331">
+✅ Powerful</p>
+<hr data-start="1343" data-end="1346">
+<h2 data-start="1348" data-end="1394">⚙️ <strong data-start="1354" data-end="1394">Slide 4: Why Dynamic Code Execution?</strong></h2>
+<h3 data-start="1396" data-end="1435">🧠 Two Paths to Answering Questions</h3>
+<div class="_tableContainer_80l1q_1"><div tabindex="-1" class="_tableWrapper_80l1q_14 group flex w-fit flex-col-reverse">
+Option | Description | Downsides
+-- | -- | --
+🛑 Send Full Data to LLM | Let AI compute everything | ❌ Slow, ❌ Expensive, ❌ Token limits, ❌ Security risk
+✅ Generate GraphQL + C# | LLM generates queries & code | ✅ Efficient, ✅ Private, ✅ Flexible
+
+<div class="sticky end-(--thread-content-margin) h-0 self-end select-none"><div class="absolute end-0 flex items-end"><span class="" data-state="closed"><button aria-label="Copy Table" class="hover:bg-token-bg-tertiary text-token-text-secondary my-1 rounded-sm p-1 transition-opacity group-[:not(:hover):not(:focus-within)]:pointer-events-none group-[:not(:hover):not(:focus-within)]:opacity-0"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="icon"><path d="M12.668 10.667C12.668 9.95614 12.668 9.46258 12.6367 9.0791C12.6137 8.79732 12.5758 8.60761 12.5244 8.46387L12.4688 8.33399C12.3148 8.03193 12.0803 7.77885 11.793 7.60254L11.666 7.53125C11.508 7.45087 11.2963 7.39395 10.9209 7.36328C10.5374 7.33197 10.0439 7.33203 9.33301 7.33203H6.5C5.78896 7.33203 5.29563 7.33195 4.91211 7.36328C4.63016 7.38632 4.44065 7.42413 4.29688 7.47559L4.16699 7.53125C3.86488 7.68518 3.61186 7.9196 3.43555 8.20703L3.36524 8.33399C3.28478 8.49198 3.22795 8.70352 3.19727 9.0791C3.16595 9.46259 3.16504 9.95611 3.16504 10.667V13.5C3.16504 14.211 3.16593 14.7044 3.19727 15.0879C3.22797 15.4636 3.28473 15.675 3.36524 15.833L3.43555 15.959C3.61186 16.2466 3.86474 16.4807 4.16699 16.6348L4.29688 16.6914C4.44063 16.7428 4.63025 16.7797 4.91211 16.8027C5.29563 16.8341 5.78896 16.835 6.5 16.835H9.33301C10.0439 16.835 10.5374 16.8341 10.9209 16.8027C11.2965 16.772 11.508 16.7152 11.666 16.6348L11.793 16.5645C12.0804 16.3881 12.3148 16.1351 12.4688 15.833L12.5244 15.7031C12.5759 15.5594 12.6137 15.3698 12.6367 15.0879C12.6681 14.7044 12.668 14.211 12.668 13.5V10.667ZM13.998 12.665C14.4528 12.6634 14.8011 12.6602 15.0879 12.6367C15.4635 12.606 15.675 12.5492 15.833 12.4688L15.959 12.3975C16.2466 12.2211 16.4808 11.9682 16.6348 11.666L16.6914 11.5361C16.7428 11.3924 16.7797 11.2026 16.8027 10.9209C16.8341 10.5374 16.835 10.0439 16.835 9.33301V6.5C16.835 5.78896 16.8341 5.29563 16.8027 4.91211C16.7797 4.63025 16.7428 4.44063 16.6914 4.29688L16.6348 4.16699C16.4807 3.86474 16.2466 3.61186 15.959 3.43555L15.833 3.36524C15.675 3.28473 15.4636 3.22797 15.0879 3.19727C14.7044 3.16593 14.211 3.16504 13.5 3.16504H10.667C9.9561 3.16504 9.46259 3.16595 9.0791 3.19727C8.79739 3.22028 8.6076 3.2572 8.46387 3.30859L8.33399 3.36524C8.03176 3.51923 7.77886 3.75343 7.60254 4.04102L7.53125 4.16699C7.4508 4.32498 7.39397 4.53655 7.36328 4.91211C7.33985 5.19893 7.33562 5.54719 7.33399 6.00195H9.33301C10.022 6.00195 10.5791 6.00131 11.0293 6.03809C11.4873 6.07551 11.8937 6.15471 12.2705 6.34668L12.4883 6.46875C12.984 6.7728 13.3878 7.20854 13.6533 7.72949L13.7197 7.87207C13.8642 8.20859 13.9292 8.56974 13.9619 8.9707C13.9987 9.42092 13.998 9.97799 13.998 10.667V12.665ZM18.165 9.33301C18.165 10.022 18.1657 10.5791 18.1289 11.0293C18.0961 11.4302 18.0311 11.7914 17.8867 12.1279L17.8203 12.2705C17.5549 12.7914 17.1509 13.2272 16.6553 13.5313L16.4365 13.6533C16.0599 13.8452 15.6541 13.9245 15.1963 13.9619C14.8593 13.9895 14.4624 13.9935 13.9951 13.9951C13.9935 14.4624 13.9895 14.8593 13.9619 15.1963C13.9292 15.597 13.864 15.9576 13.7197 16.2939L13.6533 16.4365C13.3878 16.9576 12.9841 17.3941 12.4883 17.6982L12.2705 17.8203C11.8937 18.0123 11.4873 18.0915 11.0293 18.1289C10.5791 18.1657 10.022 18.165 9.33301 18.165H6.5C5.81091 18.165 5.25395 18.1657 4.80371 18.1289C4.40306 18.0962 4.04235 18.031 3.70606 17.8867L3.56348 17.8203C3.04244 17.5548 2.60585 17.151 2.30176 16.6553L2.17969 16.4365C1.98788 16.0599 1.90851 15.6541 1.87109 15.1963C1.83431 14.746 1.83496 14.1891 1.83496 13.5V10.667C1.83496 9.978 1.83432 9.42091 1.87109 8.9707C1.90851 8.5127 1.98772 8.10625 2.17969 7.72949L2.30176 7.51172C2.60586 7.0159 3.04236 6.6122 3.56348 6.34668L3.70606 6.28027C4.04237 6.136 4.40303 6.07083 4.80371 6.03809C5.14051 6.01057 5.53708 6.00551 6.00391 6.00391C6.00551 5.53708 6.01057 5.14051 6.03809 4.80371C6.0755 4.34588 6.15483 3.94012 6.34668 3.56348L6.46875 3.34473C6.77282 2.84912 7.20856 2.44514 7.72949 2.17969L7.87207 2.11328C8.20855 1.96886 8.56979 1.90385 8.9707 1.87109C9.42091 1.83432 9.978 1.83496 10.667 1.83496H13.5C14.1891 1.83496 14.746 1.83431 15.1963 1.87109C15.6541 1.90851 16.0599 1.98788 16.4365 2.17969L16.6553 2.30176C17.151 2.60585 17.5548 3.04244 17.8203 3.56348L17.8867 3.70606C18.031 4.04235 18.0962 4.40306 18.1289 4.80371C18.1657 5.25395 18.165 5.81091 18.165 6.5V9.33301Z"></path></svg></button></span></div></div></div></div>
+<hr data-start="2232" data-end="2235">
+<h2 data-start="2237" data-end="2271">🧠 <strong data-start="2243" data-end="2271">Slide 6: Prompt Strategy</strong></h2>
+<h3 data-start="2273" data-end="2315">Schema-Aware Prompting Enables Control</h3>
+<pre class="overflow-visible!" data-start="2317" data-end="2527"><div class="contain-inline-size rounded-2xl relative bg-token-sidebar-surface-primary"><div class="flex items-center text-token-text-secondary px-4 py-2 text-xs font-sans justify-between h-9 bg-token-sidebar-surface-primary select-none rounded-t-2xl">json</div><div class="sticky top-9"><div class="absolute end-0 bottom-0 flex h-9 items-center pe-2"><div class="bg-token-bg-elevated-secondary text-token-text-secondary flex items-center gap-4 rounded-sm px-2 font-sans text-xs"><button class="flex gap-1 items-center select-none py-1" aria-label="Copy"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="icon-xs"><path d="M12.668 10.667C12.668 9.95614 12.668 9.46258 12.6367 9.0791C12.6137 8.79732 12.5758 8.60761 12.5244 8.46387L12.4688 8.33399C12.3148 8.03193 12.0803 7.77885 11.793 7.60254L11.666 7.53125C11.508 7.45087 11.2963 7.39395 10.9209 7.36328C10.5374 7.33197 10.0439 7.33203 9.33301 7.33203H6.5C5.78896 7.33203 5.29563 7.33195 4.91211 7.36328C4.63016 7.38632 4.44065 7.42413 4.29688 7.47559L4.16699 7.53125C3.86488 7.68518 3.61186 7.9196 3.43555 8.20703L3.36524 8.33399C3.28478 8.49198 3.22795 8.70352 3.19727 9.0791C3.16595 9.46259 3.16504 9.95611 3.16504 10.667V13.5C3.16504 14.211 3.16593 14.7044 3.19727 15.0879C3.22797 15.4636 3.28473 15.675 3.36524 15.833L3.43555 15.959C3.61186 16.2466 3.86474 16.4807 4.16699 16.6348L4.29688 16.6914C4.44063 16.7428 4.63025 16.7797 4.91211 16.8027C5.29563 16.8341 5.78896 16.835 6.5 16.835H9.33301C10.0439 16.835 10.5374 16.8341 10.9209 16.8027C11.2965 16.772 11.508 16.7152 11.666 16.6348L11.793 16.5645C12.0804 16.3881 12.3148 16.1351 12.4688 15.833L12.5244 15.7031C12.5759 15.5594 12.6137 15.3698 12.6367 15.0879C12.6681 14.7044 12.668 14.211 12.668 13.5V10.667ZM13.998 12.665C14.4528 12.6634 14.8011 12.6602 15.0879 12.6367C15.4635 12.606 15.675 12.5492 15.833 12.4688L15.959 12.3975C16.2466 12.2211 16.4808 11.9682 16.6348 11.666L16.6914 11.5361C16.7428 11.3924 16.7797 11.2026 16.8027 10.9209C16.8341 10.5374 16.835 10.0439 16.835 9.33301V6.5C16.835 5.78896 16.8341 5.29563 16.8027 4.91211C16.7797 4.63025 16.7428 4.44063 16.6914 4.29688L16.6348 4.16699C16.4807 3.86474 16.2466 3.61186 15.959 3.43555L15.833 3.36524C15.675 3.28473 15.4636 3.22797 15.0879 3.19727C14.7044 3.16593 14.211 3.16504 13.5 3.16504H10.667C9.9561 3.16504 9.46259 3.16595 9.0791 3.19727C8.79739 3.22028 8.6076 3.2572 8.46387 3.30859L8.33399 3.36524C8.03176 3.51923 7.77886 3.75343 7.60254 4.04102L7.53125 4.16699C7.4508 4.32498 7.39397 4.53655 7.36328 4.91211C7.33985 5.19893 7.33562 5.54719 7.33399 6.00195H9.33301C10.022 6.00195 10.5791 6.00131 11.0293 6.03809C11.4873 6.07551 11.8937 6.15471 12.2705 6.34668L12.4883 6.46875C12.984 6.7728 13.3878 7.20854 13.6533 7.72949L13.7197 7.87207C13.8642 8.20859 13.9292 8.56974 13.9619 8.9707C13.9987 9.42092 13.998 9.97799 13.998 10.667V12.665ZM18.165 9.33301C18.165 10.022 18.1657 10.5791 18.1289 11.0293C18.0961 11.4302 18.0311 11.7914 17.8867 12.1279L17.8203 12.2705C17.5549 12.7914 17.1509 13.2272 16.6553 13.5313L16.4365 13.6533C16.0599 13.8452 15.6541 13.9245 15.1963 13.9619C14.8593 13.9895 14.4624 13.9935 13.9951 13.9951C13.9935 14.4624 13.9895 14.8593 13.9619 15.1963C13.9292 15.597 13.864 15.9576 13.7197 16.2939L13.6533 16.4365C13.3878 16.9576 12.9841 17.3941 12.4883 17.6982L12.2705 17.8203C11.8937 18.0123 11.4873 18.0915 11.0293 18.1289C10.5791 18.1657 10.022 18.165 9.33301 18.165H6.5C5.81091 18.165 5.25395 18.1657 4.80371 18.1289C4.40306 18.0962 4.04235 18.031 3.70606 17.8867L3.56348 17.8203C3.04244 17.5548 2.60585 17.151 2.30176 16.6553L2.17969 16.4365C1.98788 16.0599 1.90851 15.6541 1.87109 15.1963C1.83431 14.746 1.83496 14.1891 1.83496 13.5V10.667C1.83496 9.978 1.83432 9.42091 1.87109 8.9707C1.90851 8.5127 1.98772 8.10625 2.17969 7.72949L2.30176 7.51172C2.60586 7.0159 3.04236 6.6122 3.56348 6.34668L3.70606 6.28027C4.04237 6.136 4.40303 6.07083 4.80371 6.03809C5.14051 6.01057 5.53708 6.00551 6.00391 6.00391C6.00551 5.53708 6.01057 5.14051 6.03809 4.80371C6.0755 4.34588 6.15483 3.94012 6.34668 3.56348L6.46875 3.34473C6.77282 2.84912 7.20856 2.44514 7.72949 2.17969L7.87207 2.11328C8.20855 1.96886 8.56979 1.90385 8.9707 1.87109C9.42091 1.83432 9.978 1.83496 10.667 1.83496H13.5C14.1891 1.83496 14.746 1.83431 15.1963 1.87109C15.6541 1.90851 16.0599 1.98788 16.4365 2.17969L16.6553 2.30176C17.151 2.60585 17.5548 3.04244 17.8203 3.56348L17.8867 3.70606C18.031 4.04235 18.0962 4.40306 18.1289 4.80371C18.1657 5.25395 18.165 5.81091 18.165 6.5V9.33301Z"></path></svg>Copy</button><span class="" data-state="closed"><button class="flex items-center gap-1 py-1 select-none"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="icon-xs"><path d="M12.0303 4.11328C13.4406 2.70317 15.7275 2.70305 17.1377 4.11328C18.5474 5.52355 18.5476 7.81057 17.1377 9.2207L10.8457 15.5117C10.522 15.8354 10.2868 16.0723 10.0547 16.2627L9.82031 16.4395C9.61539 16.5794 9.39783 16.7003 9.1709 16.7998L8.94141 16.8916C8.75976 16.9582 8.57206 17.0072 8.35547 17.0518L7.59082 17.1865L5.19727 17.5859C5.05455 17.6097 4.90286 17.6358 4.77441 17.6455C4.67576 17.653 4.54196 17.6555 4.39648 17.6201L4.24707 17.5703C4.02415 17.4746 3.84119 17.3068 3.72559 17.0957L3.67969 17.0029C3.59322 16.8013 3.59553 16.6073 3.60547 16.4756C3.61519 16.3473 3.6403 16.1963 3.66406 16.0537L4.06348 13.6602C4.1638 13.0582 4.22517 12.6732 4.3584 12.3096L4.45117 12.0791C4.55073 11.8521 4.67152 11.6346 4.81152 11.4297L4.9873 11.1953C5.17772 10.9632 5.4146 10.728 5.73828 10.4043L12.0303 4.11328ZM6.67871 11.3447C6.32926 11.6942 6.14542 11.8803 6.01953 12.0332L5.90918 12.1797C5.81574 12.3165 5.73539 12.4618 5.66895 12.6133L5.60742 12.7666C5.52668 12.9869 5.48332 13.229 5.375 13.8789L4.97656 16.2725L4.97559 16.2744H4.97852L7.37207 15.875L8.08887 15.749C8.25765 15.7147 8.37336 15.6839 8.4834 15.6436L8.63672 15.5811C8.78817 15.5146 8.93356 15.4342 9.07031 15.3408L9.2168 15.2305C9.36965 15.1046 9.55583 14.9207 9.90527 14.5713L14.8926 9.58301L11.666 6.35742L6.67871 11.3447ZM16.1963 5.05371C15.3054 4.16304 13.8616 4.16305 12.9707 5.05371L12.6074 5.41602L15.833 8.64258L16.1963 8.2793C17.0869 7.38845 17.0869 5.94456 16.1963 5.05371Z"></path><path d="M4.58301 1.7832C4.72589 1.7832 4.84877 1.88437 4.87695 2.02441C4.99384 2.60873 5.22432 3.11642 5.58398 3.50391C5.94115 3.88854 6.44253 4.172 7.13281 4.28711C7.27713 4.3114 7.38267 4.43665 7.38281 4.58301C7.38281 4.7295 7.27723 4.8546 7.13281 4.87891C6.44249 4.99401 5.94116 5.27746 5.58398 5.66211C5.26908 6.00126 5.05404 6.43267 4.92676 6.92676L4.87695 7.1416C4.84891 7.28183 4.72601 7.38281 4.58301 7.38281C4.44013 7.38267 4.31709 7.28173 4.28906 7.1416C4.17212 6.55728 3.94179 6.04956 3.58203 5.66211C3.22483 5.27757 2.72347 4.99395 2.0332 4.87891C1.88897 4.85446 1.7832 4.72938 1.7832 4.58301C1.78335 4.43673 1.88902 4.3115 2.0332 4.28711C2.72366 4.17203 3.22481 3.88861 3.58203 3.50391C3.94186 3.11638 4.17214 2.60888 4.28906 2.02441L4.30371 1.97363C4.34801 1.86052 4.45804 1.78333 4.58301 1.7832Z"></path></svg>Edit</button></span></div></div></div><div class="overflow-y-auto p-4" dir="ltr"><code class="whitespace-pre! language-json"><span><span><span class="hljs-punctuation">{</span></span><span>
+  </span><span><span class="hljs-attr">"schema"</span></span><span><span class="hljs-punctuation">:</span></span><span> </span><span><span class="hljs-string">"Pnl"</span></span><span><span class="hljs-punctuation">,</span></span><span>
+  </span><span><span class="hljs-attr">"fields"</span></span><span><span class="hljs-punctuation">:</span></span><span> </span><span><span class="hljs-punctuation">[</span></span><span>
+    </span><span><span class="hljs-string">"trader"</span></span><span><span class="hljs-punctuation">,</span></span><span> </span><span><span class="hljs-string">"strategy"</span></span><span><span class="hljs-punctuation">,</span></span><span> </span><span><span class="hljs-string">"ticker"</span></span><span><span class="hljs-punctuation">,</span></span><span> </span><span><span class="hljs-string">"sector"</span></span><span><span class="hljs-punctuation">,</span></span><span>
+    </span><span><span class="hljs-string">"mtdPnlUsd"</span></span><span><span class="hljs-punctuation">,</span></span><span> </span><span><span class="hljs-string">"dayPnlUsd"</span></span><span><span class="hljs-punctuation">,</span></span><span> </span><span><span class="hljs-string">"ytcPnlUsd"</span></span><span><span class="hljs-punctuation">,</span></span><span> ...
+  </span><span><span class="hljs-punctuation">]</span></span><span><span class="hljs-punctuation">,</span></span><span>
+  </span><span><span class="hljs-attr">"question"</span></span><span><span class="hljs-punctuation">:</span></span><span> </span><span><span class="hljs-string">"Which trader had the highest MTD PnL in Energy?"</span></span><span>
+</span><span><span class="hljs-punctuation">}</span></span><span>
+</span></span></code></div></div></pre>
+<p data-start="2529" data-end="2620">📦 Injects metadata for AI to generate safe, focused queries<br data-start="2589" data-end="2592">
+🧠 Supports follow-ups like:</p>
+<blockquote data-start="2621" data-end="2698">
+<p data-start="2623" data-end="2698">“Now break down by sector”<br data-start="2649" data-end="2652">
+“Filter to tickers with &gt; $10M market value”</p>
+</blockquote>
+<hr data-start="2700" data-end="2703">
+<h2 data-start="2705" data-end="2744">📈 <strong data-start="2711" data-end="2744">Slide 7: Use Cases We Support</strong></h2>
+<h3 data-start="2746" data-end="2787">✅ Powerful Finance-Specific Scenarios</h3>
+<p data-start="2789" data-end="2819"><strong data-start="2789" data-end="2817">Performance / Comparison</strong></p>
+<ul data-start="2820" data-end="2857">
+<li data-start="2820" data-end="2857">
+<p data-start="2822" data-end="2857">“Show MTD PnL by strategy for June”</p>
+</li>
+</ul>
+<p data-start="2859" data-end="2891"><strong data-start="2859" data-end="2889">Attribution / Contribution</strong></p>
+<ul data-start="2892" data-end="2938">
+<li data-start="2892" data-end="2938">
+<p data-start="2894" data-end="2938">“Top 5 tickers by PnL in Arbitrage strategy”</p>
+</li>
+</ul>
+<p data-start="2940" data-end="2963"><strong data-start="2940" data-end="2961">Risk / Loss Flags</strong></p>
+<ul data-start="2964" data-end="2999">
+<li data-start="2964" data-end="2999">
+<p data-start="2966" data-end="2999">“Who had 3 days of negative PnL?”</p>
+</li>
+</ul>
+<p data-start="3001" data-end="3030"><strong data-start="3001" data-end="3028">Trends / Custom Metrics</strong></p>
+<ul data-start="3031" data-end="3104">
+<li data-start="3031" data-end="3071">
+<p data-start="3033" data-end="3071">“Plot 7-day PnL for Tech portfolios”</p>
+</li>
+<li data-start="3072" data-end="3104">
+<p data-start="3074" data-end="3104">“PnL per unit of market value”</p>
+</li>
+</ul>
+<p data-start="3106" data-end="3134"><strong data-start="3106" data-end="3132">Filtering / Aggregates</strong></p>
+<ul data-start="3135" data-end="3186">
+<li data-start="3135" data-end="3186">
+<p data-start="3137" data-end="3186">“MTD PnL by trader, filtered by financial sector”</p>
+</li>
+</ul>
+<hr data-start="3188" data-end="3191">
+<h2 data-start="3193" data-end="3224">💻 <strong data-start="3199" data-end="3224">Slide 8: Real Example</strong></h2>
+<h3 data-start="3226" data-end="3241"><em data-start="3230" data-end="3239">Prompt:</em></h3>
+<blockquote data-start="3242" data-end="3285">
+<p data-start="3244" data-end="3285">“Show 10-day PnL volatility per strategy”</p>
+</blockquote>
+<ol data-start="3287" data-end="3307">
+<li data-start="3287" data-end="3307">
+<p data-start="3290" data-end="3307">🧠 LLM → GraphQL:</p>
+</li>
+</ol>
+<pre class="overflow-visible!" data-start="3308" data-end="3414"><div class="contain-inline-size rounded-2xl relative bg-token-sidebar-surface-primary"><div class="flex items-center text-token-text-secondary px-4 py-2 text-xs font-sans justify-between h-9 bg-token-sidebar-surface-primary select-none rounded-t-2xl">graphql</div><div class="sticky top-9"><div class="absolute end-0 bottom-0 flex h-9 items-center pe-2"><div class="bg-token-bg-elevated-secondary text-token-text-secondary flex items-center gap-4 rounded-sm px-2 font-sans text-xs"><button class="flex gap-1 items-center select-none py-1" aria-label="Copy"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="icon-xs"><path d="M12.668 10.667C12.668 9.95614 12.668 9.46258 12.6367 9.0791C12.6137 8.79732 12.5758 8.60761 12.5244 8.46387L12.4688 8.33399C12.3148 8.03193 12.0803 7.77885 11.793 7.60254L11.666 7.53125C11.508 7.45087 11.2963 7.39395 10.9209 7.36328C10.5374 7.33197 10.0439 7.33203 9.33301 7.33203H6.5C5.78896 7.33203 5.29563 7.33195 4.91211 7.36328C4.63016 7.38632 4.44065 7.42413 4.29688 7.47559L4.16699 7.53125C3.86488 7.68518 3.61186 7.9196 3.43555 8.20703L3.36524 8.33399C3.28478 8.49198 3.22795 8.70352 3.19727 9.0791C3.16595 9.46259 3.16504 9.95611 3.16504 10.667V13.5C3.16504 14.211 3.16593 14.7044 3.19727 15.0879C3.22797 15.4636 3.28473 15.675 3.36524 15.833L3.43555 15.959C3.61186 16.2466 3.86474 16.4807 4.16699 16.6348L4.29688 16.6914C4.44063 16.7428 4.63025 16.7797 4.91211 16.8027C5.29563 16.8341 5.78896 16.835 6.5 16.835H9.33301C10.0439 16.835 10.5374 16.8341 10.9209 16.8027C11.2965 16.772 11.508 16.7152 11.666 16.6348L11.793 16.5645C12.0804 16.3881 12.3148 16.1351 12.4688 15.833L12.5244 15.7031C12.5759 15.5594 12.6137 15.3698 12.6367 15.0879C12.6681 14.7044 12.668 14.211 12.668 13.5V10.667ZM13.998 12.665C14.4528 12.6634 14.8011 12.6602 15.0879 12.6367C15.4635 12.606 15.675 12.5492 15.833 12.4688L15.959 12.3975C16.2466 12.2211 16.4808 11.9682 16.6348 11.666L16.6914 11.5361C16.7428 11.3924 16.7797 11.2026 16.8027 10.9209C16.8341 10.5374 16.835 10.0439 16.835 9.33301V6.5C16.835 5.78896 16.8341 5.29563 16.8027 4.91211C16.7797 4.63025 16.7428 4.44063 16.6914 4.29688L16.6348 4.16699C16.4807 3.86474 16.2466 3.61186 15.959 3.43555L15.833 3.36524C15.675 3.28473 15.4636 3.22797 15.0879 3.19727C14.7044 3.16593 14.211 3.16504 13.5 3.16504H10.667C9.9561 3.16504 9.46259 3.16595 9.0791 3.19727C8.79739 3.22028 8.6076 3.2572 8.46387 3.30859L8.33399 3.36524C8.03176 3.51923 7.77886 3.75343 7.60254 4.04102L7.53125 4.16699C7.4508 4.32498 7.39397 4.53655 7.36328 4.91211C7.33985 5.19893 7.33562 5.54719 7.33399 6.00195H9.33301C10.022 6.00195 10.5791 6.00131 11.0293 6.03809C11.4873 6.07551 11.8937 6.15471 12.2705 6.34668L12.4883 6.46875C12.984 6.7728 13.3878 7.20854 13.6533 7.72949L13.7197 7.87207C13.8642 8.20859 13.9292 8.56974 13.9619 8.9707C13.9987 9.42092 13.998 9.97799 13.998 10.667V12.665ZM18.165 9.33301C18.165 10.022 18.1657 10.5791 18.1289 11.0293C18.0961 11.4302 18.0311 11.7914 17.8867 12.1279L17.8203 12.2705C17.5549 12.7914 17.1509 13.2272 16.6553 13.5313L16.4365 13.6533C16.0599 13.8452 15.6541 13.9245 15.1963 13.9619C14.8593 13.9895 14.4624 13.9935 13.9951 13.9951C13.9935 14.4624 13.9895 14.8593 13.9619 15.1963C13.9292 15.597 13.864 15.9576 13.7197 16.2939L13.6533 16.4365C13.3878 16.9576 12.9841 17.3941 12.4883 17.6982L12.2705 17.8203C11.8937 18.0123 11.4873 18.0915 11.0293 18.1289C10.5791 18.1657 10.022 18.165 9.33301 18.165H6.5C5.81091 18.165 5.25395 18.1657 4.80371 18.1289C4.40306 18.0962 4.04235 18.031 3.70606 17.8867L3.56348 17.8203C3.04244 17.5548 2.60585 17.151 2.30176 16.6553L2.17969 16.4365C1.98788 16.0599 1.90851 15.6541 1.87109 15.1963C1.83431 14.746 1.83496 14.1891 1.83496 13.5V10.667C1.83496 9.978 1.83432 9.42091 1.87109 8.9707C1.90851 8.5127 1.98772 8.10625 2.17969 7.72949L2.30176 7.51172C2.60586 7.0159 3.04236 6.6122 3.56348 6.34668L3.70606 6.28027C4.04237 6.136 4.40303 6.07083 4.80371 6.03809C5.14051 6.01057 5.53708 6.00551 6.00391 6.00391C6.00551 5.53708 6.01057 5.14051 6.03809 4.80371C6.0755 4.34588 6.15483 3.94012 6.34668 3.56348L6.46875 3.34473C6.77282 2.84912 7.20856 2.44514 7.72949 2.17969L7.87207 2.11328C8.20855 1.96886 8.56979 1.90385 8.9707 1.87109C9.42091 1.83432 9.978 1.83496 10.667 1.83496H13.5C14.1891 1.83496 14.746 1.83431 15.1963 1.87109C15.6541 1.90851 16.0599 1.98788 16.4365 2.17969L16.6553 2.30176C17.151 2.60585 17.5548 3.04244 17.8203 3.56348L17.8867 3.70606C18.031 4.04235 18.0962 4.40306 18.1289 4.80371C18.1657 5.25395 18.165 5.81091 18.165 6.5V9.33301Z"></path></svg>Copy</button><span class="" data-state="closed"><button class="flex items-center gap-1 py-1 select-none"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="icon-xs"><path d="M12.0303 4.11328C13.4406 2.70317 15.7275 2.70305 17.1377 4.11328C18.5474 5.52355 18.5476 7.81057 17.1377 9.2207L10.8457 15.5117C10.522 15.8354 10.2868 16.0723 10.0547 16.2627L9.82031 16.4395C9.61539 16.5794 9.39783 16.7003 9.1709 16.7998L8.94141 16.8916C8.75976 16.9582 8.57206 17.0072 8.35547 17.0518L7.59082 17.1865L5.19727 17.5859C5.05455 17.6097 4.90286 17.6358 4.77441 17.6455C4.67576 17.653 4.54196 17.6555 4.39648 17.6201L4.24707 17.5703C4.02415 17.4746 3.84119 17.3068 3.72559 17.0957L3.67969 17.0029C3.59322 16.8013 3.59553 16.6073 3.60547 16.4756C3.61519 16.3473 3.6403 16.1963 3.66406 16.0537L4.06348 13.6602C4.1638 13.0582 4.22517 12.6732 4.3584 12.3096L4.45117 12.0791C4.55073 11.8521 4.67152 11.6346 4.81152 11.4297L4.9873 11.1953C5.17772 10.9632 5.4146 10.728 5.73828 10.4043L12.0303 4.11328ZM6.67871 11.3447C6.32926 11.6942 6.14542 11.8803 6.01953 12.0332L5.90918 12.1797C5.81574 12.3165 5.73539 12.4618 5.66895 12.6133L5.60742 12.7666C5.52668 12.9869 5.48332 13.229 5.375 13.8789L4.97656 16.2725L4.97559 16.2744H4.97852L7.37207 15.875L8.08887 15.749C8.25765 15.7147 8.37336 15.6839 8.4834 15.6436L8.63672 15.5811C8.78817 15.5146 8.93356 15.4342 9.07031 15.3408L9.2168 15.2305C9.36965 15.1046 9.55583 14.9207 9.90527 14.5713L14.8926 9.58301L11.666 6.35742L6.67871 11.3447ZM16.1963 5.05371C15.3054 4.16304 13.8616 4.16305 12.9707 5.05371L12.6074 5.41602L15.833 8.64258L16.1963 8.2793C17.0869 7.38845 17.0869 5.94456 16.1963 5.05371Z"></path><path d="M4.58301 1.7832C4.72589 1.7832 4.84877 1.88437 4.87695 2.02441C4.99384 2.60873 5.22432 3.11642 5.58398 3.50391C5.94115 3.88854 6.44253 4.172 7.13281 4.28711C7.27713 4.3114 7.38267 4.43665 7.38281 4.58301C7.38281 4.7295 7.27723 4.8546 7.13281 4.87891C6.44249 4.99401 5.94116 5.27746 5.58398 5.66211C5.26908 6.00126 5.05404 6.43267 4.92676 6.92676L4.87695 7.1416C4.84891 7.28183 4.72601 7.38281 4.58301 7.38281C4.44013 7.38267 4.31709 7.28173 4.28906 7.1416C4.17212 6.55728 3.94179 6.04956 3.58203 5.66211C3.22483 5.27757 2.72347 4.99395 2.0332 4.87891C1.88897 4.85446 1.7832 4.72938 1.7832 4.58301C1.78335 4.43673 1.88902 4.3115 2.0332 4.28711C2.72366 4.17203 3.22481 3.88861 3.58203 3.50391C3.94186 3.11638 4.17214 2.60888 4.28906 2.02441L4.30371 1.97363C4.34801 1.86052 4.45804 1.78333 4.58301 1.7832Z"></path></svg>Edit</button></span></div></div></div><div class="overflow-y-auto p-4" dir="ltr"><code class="whitespace-pre! language-graphql"><span><span><span class="hljs-punctuation">{</span></span><span>
+  pnl</span><span><span class="hljs-punctuation">(</span></span><span><span class="hljs-symbol">where</span></span><span><span class="hljs-punctuation">:</span></span><span> </span><span><span class="hljs-punctuation">{</span></span><span> </span><span><span class="hljs-symbol">businessDate</span></span><span><span class="hljs-punctuation">:</span></span><span> </span><span><span class="hljs-punctuation">{</span></span><span><span class="hljs-punctuation">...</span></span><span><span class="hljs-punctuation">}</span></span><span> </span><span><span class="hljs-punctuation">}</span></span><span><span class="hljs-punctuation">)</span></span><span> </span><span><span class="hljs-punctuation">{</span></span><span>
+    strategy
+    dayPnlUsd
+    businessDate
+  </span><span><span class="hljs-punctuation">}</span></span><span>
+</span><span><span class="hljs-punctuation">}</span></span><span>
+</span></span></code></div></div></pre>
+<ol start="2" data-start="3415" data-end="3556">
+<li data-start="3415" data-end="3462">
+<p data-start="3418" data-end="3462">🔌 Core API returns daily PnL per strategy</p>
+</li>
+<li data-start="3463" data-end="3518">
+<p data-start="3466" data-end="3518">🧠 LLM generates C# to calculate stddev/volatility</p>
+</li>
+<li data-start="3519" data-end="3556">
+<p data-start="3522" data-end="3556">💻 Code executed → result returned</p>
+</li>
+</ol>
+<p data-start="3558" data-end="3600">⚡ Smart orchestration, efficient execution</p>
+<hr data-start="3602" data-end="3605">
+<h2 data-start="3607" data-end="3649">🚀 <strong data-start="3613" data-end="3649">Slide 9: What Makes This Unique?</strong></h2>
+<h3 data-start="3651" data-end="3670">Key Innovations</h3>
+<p data-start="3672" data-end="3957">✅ <strong data-start="3674" data-end="3685">GraphQL</strong> = targeted, efficient data access<br data-start="3719" data-end="3722">
+✅ <strong data-start="3724" data-end="3741">C# generation</strong> = enables advanced metrics, trends, ratios<br data-start="3784" data-end="3787">
+✅ <strong data-start="3789" data-end="3810">Prompt templating</strong> = schema-aware, safe, extendable<br data-start="3843" data-end="3846">
+✅ <strong data-start="3848" data-end="3866">Conversational</strong> = supports chaining + filters<br data-start="3896" data-end="3899">
+✅ <strong data-start="3901" data-end="3923">Internal execution</strong> = secure, low latency, scalable</p>
+<hr data-start="3959" data-end="3962">
+<h2 data-start="3964" data-end="3993">🙏 <strong data-start="3970" data-end="3993">Slide 10: Thank You</strong></h2>
+<h3 data-start="3995" data-end="4030">AI-Driven Portfolio Analytics</h3>
+<p data-start="4031" data-end="4065"><strong data-start="4031" data-end="4065">Smarter. Faster. More Natural.</strong></p>
+<p data-start="4067" data-end="4165">🧠 Powered by OpenAI<br data-start="4087" data-end="4090">
+🔌 Built on firm’s GraphQL PnL system<br data-start="4127" data-end="4130">
+💻 Enhanced by dynamic C# execution</p>
+<p data-start="4167" data-end="4224"><strong data-start="4167" data-end="4224">Let’s make PnL analysis as easy as asking a question.</strong></p><!--EndFragment-->
+</body>
+</html>
