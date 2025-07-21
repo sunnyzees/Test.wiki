@@ -157,5 +157,13 @@ Option | Description | Downsides
 <p data-start="4067" data-end="4165">🧠 Powered by OpenAI<br data-start="4087" data-end="4090">
 🔌 Built on firm’s GraphQL PnL system<br data-start="4127" data-end="4130">
 💻 Enhanced by dynamic C# execution</p><!--EndFragment-->
+
+🎤 Introduction Slide – Speaking Notes
+"Hi everyone, and thanks for joining.
+Today, I want to walk you through a problem we often face when analyzing PnL data — especially in large portfolios or diverse trading environments.
+PnL is a rich dataset, full of signals and insights, but it's traditionally hard to explore interactively.
+We wanted to rethink how users — with the right access — could ask ad hoc questions and get meaningful answers without needing to write SQL or depend on dashboards.
+So, we explored combining GraphQL with LLMs and a dynamic execution layer to create a more intelligent, responsive analytics tool.
+
 </body>
 </html>
