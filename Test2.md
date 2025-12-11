@@ -1,4 +1,17 @@
 export KRB5CCNAME=$(klist | grep "FILE:" | awk '{print $3}')
+podman run -d \
+  -p 2222:22 \
+  -p 3306:3306 \
+  --privileged \
+  --env-file ./env.list \
+  -e KRB5CCNAME=$KRB5CCNAME \
+  -v /tmp:/tmp:Z \
+  --entrypoint /bin/bash \
+  smarts -c "
+      usermod -u $(id -u) smarts && groupmod -g $(id -g) smarts &&
+      exec /usr/sbin/sshd -D
+  "
+
 
 Phase 1: EV Ingestion Pipeline Optimization (Estimated Timeline: 2–3 Weeks)
 
