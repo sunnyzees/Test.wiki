@@ -1,3 +1,5 @@
+export KRB5CCNAME=$(klist | grep "FILE:" | awk '{print $3}')
+
 Phase 1: EV Ingestion Pipeline Optimization (Estimated Timeline: 2–3 Weeks)
 
 Objective: Improve performance, scalability, and memory efficiency of the EV ingestion process.
