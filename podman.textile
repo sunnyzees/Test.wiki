@@ -1,4 +1,4 @@
-podman run -d \
+<pre><code>podman run -d \
   -p 2222:22 \
   -p 3306:3306 \
   --privileged \
@@ -10,3 +10,4 @@ podman run -d \
       usermod -u $(id -u) smarts && groupmod -g $(id -g) smarts &&
       exec /usr/sbin/sshd -D
   "
+</code></pre>
